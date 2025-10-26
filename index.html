@@ -1235,6 +1235,44 @@
             counter.style.display = 'block';
         }
         
+        function getQuestionTextOnly(questionText) {
+            const firstChoiceIndex = questionText.search(/[①②③④⑤]/);
+            if (firstChoiceIndex !== -1) {
+                return questionText.substring(0, firstChoiceIndex).trim();
+            }
+            return questionText.trim();
+        }
+        
+        function extractOptions(questionText) {
+            const symbols = ['①', '②', '③', '④', '⑤'];
+            const options = [];
+            
+            for (let i = 0; i < symbols.length; i++) {
+                const currentSymbol = symbols[i];
+                const nextSymbol = symbols[i + 1];
+                
+                const startIndex = questionText.indexOf(currentSymbol);
+                if (startIndex === -1) break;
+                
+                let endIndex;
+                if (nextSymbol) {
+                    endIndex = questionText.indexOf(nextSymbol);
+                    if (endIndex === -1) endIndex = questionText.length;
+                } else {
+                    endIndex = questionText.length;
+                }
+                
+                let optionText = questionText.substring(startIndex + 1, endIndex).trim();
+                optionText = optionText.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+                
+                if (optionText) {
+                    options.push(optionText);
+                }
+            }
+            
+            return options;
+        }
+        
         function renderProblem() {
             const content = document.getElementById('content');
             selectedOption = null;
@@ -1678,44 +1716,6 @@
                     <button class="next-problem-btn" onclick="nextProblem()">다음 문제 →</button>
                 </div>
             `;
-        }
-        
-        function extractOptions(questionText) {
-            const symbols = ['①', '②', '③', '④', '⑤'];
-            const options = [];
-            
-            for (let i = 0; i < symbols.length; i++) {
-                const currentSymbol = symbols[i];
-                const nextSymbol = symbols[i + 1];
-                
-                const startIndex = questionText.indexOf(currentSymbol);
-                if (startIndex === -1) break;
-                
-                let endIndex;
-                if (nextSymbol) {
-                    endIndex = questionText.indexOf(nextSymbol);
-                    if (endIndex === -1) endIndex = questionText.length;
-                } else {
-                    endIndex = questionText.length;
-                }
-                
-                let optionText = questionText.substring(startIndex + 1, endIndex).trim();
-                optionText = optionText.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
-                
-                if (optionText) {
-                    options.push(optionText);
-                }
-            }
-            
-            return options;
-        }
-        
-        function getQuestionTextOnly(questionText) {
-            const firstChoiceIndex = questionText.search(/[①②③④⑤]/);
-            if (firstChoiceIndex !== -1) {
-                return questionText.substring(0, firstChoiceIndex).trim();
-            }
-            return questionText.trim();
         }
         
         function selectOption(optionNumber) {
