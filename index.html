@@ -926,7 +926,6 @@
         let problemStats = {};
         let selectedOption = null;
         let csvPath = '';
-        let hasAnswered = false;
         
         // 모의고사 관련 변수
         let examSet = [];
@@ -982,7 +981,6 @@
             
             currentProblem = examSet[examIndex];
             currentProblemIndex = problems.findIndex(p => p.id === currentProblem.id);
-            hasAnswered = false;
             
             updateExamProgress();
             updateAttemptCounter();
@@ -1373,14 +1371,7 @@
                 addAnswerRecord(currentProblem.id);
                 updateAttemptCounter();
                 
-                options.forEach((opt, index) => {
-                    opt.classList.add('disabled');
-                    opt.classList.remove('selected');
-                    if (index + 1 === correctAnswer) {
-                        opt.classList.add('correct-answer');
-                    }
-                });
-                
+                input.classList.add('correct-answer');
                 enableNextButton();
                 
                 resultDiv.innerHTML = `
@@ -1389,15 +1380,62 @@
                     </div>
                 `;
             } else {
+                input.classList.add('wrong-answer');
+                resultDiv.innerHTML = `
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="btn btn-secondary" onclick="retrySubjective()">다시 시도</button>
+                    </div>
+                `;
+            }
+        }
+        
+        function retrySubjective() {
+            const input = document.getElementById('subjectiveAnswer');
+            input.value = '';
+            input.classList.remove('disabled', 'correct-answer', 'wrong-answer');
+            
+            const submitBtn = document.querySelector('.subjective-buttons');
+            if (submitBtn) {
+                submitBtn.style.display = 'block';
+            }
+            
+            document.getElementById('result').innerHTML = '';
+            input.focus();
+        }
+        
+        function showAnswer() {
+            const correctAnswer = currentProblem.answer.toString().trim();
+            
+            if (currentProblem.type === 'multiple') {
+                const options = document.querySelectorAll('.option');
                 options.forEach((opt, index) => {
-                    if (index + 1 === parseInt(userAnswer)) {
-                        opt.classList.add('wrong-answer');
-                        opt.classList.remove('selected');
+                    opt.classList.add('disabled');
+                    opt.classList.remove('selected');
+                    if (index + 1 === parseInt(correctAnswer)) {
+                        opt.classList.add('correct-answer');
                     }
                 });
+            } else {
+                const input = document.getElementById('subjectiveAnswer');
+                input.value = correctAnswer;
+                input.classList.add('correct-answer', 'disabled');
                 
-                resultDiv.innerHTML = '';
+                const submitBtn = document.querySelector('.subjective-buttons');
+                if (submitBtn) {
+                    submitBtn.style.display = 'none';
+                }
             }
+            
+            addAnswerRecord(currentProblem.id);
+            updateAttemptCounter();
+            enableNextButton();
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="next-problem-btn" onclick="nextProblem()">다음 문제 →</button>
+                </div>
+            `;
         }
         
         function nextProblem() {
@@ -1467,6 +1505,61 @@
                 currentCount: currentCount || 0,
                 accumulatedTotal: accumulatedTotal || 0
             };
+        }
+        
+        function selectOption(optionNumber) {
+            if (document.querySelector('.option.correct-answer')) {
+                return;
+            }
+            
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.remove('selected', 'wrong-answer');
+            });
+            
+            const options = document.querySelectorAll('.option');
+            if (options[optionNumber - 1]) {
+                options[optionNumber - 1].classList.add('selected');
+                selectedOption = optionNumber;
+                checkAnswerInstant(optionNumber);
+            }
+        }
+        
+        function checkAnswerInstant(userAnswer) {
+            const correctAnswer = parseInt(currentProblem.answer.toString().trim());
+            const isCorrect = parseInt(userAnswer) === correctAnswer;
+            
+            const options = document.querySelectorAll('.option');
+            const resultDiv = document.getElementById('result');
+            
+            if (isCorrect) {
+                addAnswerRecord(currentProblem.id);
+                updateAttemptCounter();
+                
+                options.forEach((opt, index) => {
+                    opt.classList.add('disabled');
+                    opt.classList.remove('selected');
+                    if (index + 1 === correctAnswer) {
+                        opt.classList.add('correct-answer');
+                    }
+                });
+                
+                enableNextButton();
+                
+                resultDiv.innerHTML = `
+                    <div style="text-align: center; margin-top: 20px;">
+                        <button class="next-problem-btn" onclick="nextProblem()">다음 문제 →</button>
+                    </div>
+                `;
+            } else {
+                options.forEach((opt, index) => {
+                    if (index + 1 === parseInt(userAnswer)) {
+                        opt.classList.add('wrong-answer');
+                        opt.classList.remove('selected');
+                    }
+                });
+                
+                resultDiv.innerHTML = '';
+            }
         }
         
         function exportProgress() {
@@ -1629,7 +1722,8 @@
             } else if (event.key === 'Enter' && !document.activeElement.matches('input, textarea')) {
                 event.preventDefault();
                 if (document.querySelector('.btn-primary')) {
-                    checkAnswer();
+                    // This was for checkAnswer() which doesn't exist anymore
+                    // Removed to prevent error
                 }
             }
         });
@@ -1650,98 +1744,3 @@
     </script>
 </body>
 </html>
-                
-                input.classList.add('correct-answer');
-                enableNextButton();
-                
-                resultDiv.innerHTML = `
-                    <div style="text-align: center; margin-top: 20px;">
-                        <button class="next-problem-btn" onclick="nextProblem()">다음 문제 →</button>
-                    </div>
-                `;
-            } else {
-                input.classList.add('wrong-answer');
-                resultDiv.innerHTML = `
-                    <div style="text-align: center; margin-top: 20px;">
-                        <button class="btn btn-secondary" onclick="retrySubjective()">다시 시도</button>
-                    </div>
-                `;
-            }
-        }
-        
-        function retrySubjective() {
-            const input = document.getElementById('subjectiveAnswer');
-            input.value = '';
-            input.classList.remove('disabled', 'correct-answer', 'wrong-answer');
-            
-            const submitBtn = document.querySelector('.subjective-buttons');
-            if (submitBtn) {
-                submitBtn.style.display = 'block';
-            }
-            
-            document.getElementById('result').innerHTML = '';
-            input.focus();
-        }
-        
-        function showAnswer() {
-            const correctAnswer = currentProblem.answer.toString().trim();
-            
-            if (currentProblem.type === 'multiple') {
-                const options = document.querySelectorAll('.option');
-                options.forEach((opt, index) => {
-                    opt.classList.add('disabled');
-                    opt.classList.remove('selected');
-                    if (index + 1 === parseInt(correctAnswer)) {
-                        opt.classList.add('correct-answer');
-                    }
-                });
-            } else {
-                const input = document.getElementById('subjectiveAnswer');
-                input.value = correctAnswer;
-                input.classList.add('correct-answer', 'disabled');
-                
-                const submitBtn = document.querySelector('.subjective-buttons');
-                if (submitBtn) {
-                    submitBtn.style.display = 'none';
-                }
-            }
-            
-            addAnswerRecord(currentProblem.id);
-            updateAttemptCounter();
-            enableNextButton();
-            
-            const resultDiv = document.getElementById('result');
-            resultDiv.innerHTML = `
-                <div style="text-align: center; margin-top: 20px;">
-                    <button class="next-problem-btn" onclick="nextProblem()">다음 문제 →</button>
-                </div>
-            `;
-        }
-        
-        function selectOption(optionNumber) {
-            if (document.querySelector('.option.correct-answer')) {
-                return;
-            }
-            
-            document.querySelectorAll('.option').forEach(opt => {
-                opt.classList.remove('selected', 'wrong-answer');
-            });
-            
-            const options = document.querySelectorAll('.option');
-            if (options[optionNumber - 1]) {
-                options[optionNumber - 1].classList.add('selected');
-                selectedOption = optionNumber;
-                checkAnswerInstant(optionNumber);
-            }
-        }
-        
-        function checkAnswerInstant(userAnswer) {
-            const correctAnswer = parseInt(currentProblem.answer.toString().trim());
-            const isCorrect = parseInt(userAnswer) === correctAnswer;
-            
-            const options = document.querySelectorAll('.option');
-            const resultDiv = document.getElementById('result');
-            
-            if (isCorrect) {
-                addAnswerRecord(currentProblem.id);
-                updateAttemptCounter();
